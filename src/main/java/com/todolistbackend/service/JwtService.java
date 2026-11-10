@@ -1,6 +1,9 @@
 package com.todolistbackend.service;
 
 import java.security.Key;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Date;
 import java.util.function.Function;
 
@@ -69,6 +72,11 @@ public class JwtService {
 		return extractClaim(token, Claims::getExpiration);
 	}
 	
+	public Date extractIssuesAt(String token) {
+		return extractClaim(token, Claims::getIssuedAt);
+	}
+	
+	
 	public String extractUsername(String token) {
 		return extractClaim(token, Claims::getSubject);
 	}
@@ -80,6 +88,15 @@ public class JwtService {
 	public boolean validateToke(String username, UserDetails userDetails) {
 		return username.equals(userDetails.getUsername());
 		
+	}
+	
+	public long getExpiration(String token) {
+		
+		LocalDateTime loc1 = LocalDateTime.ofInstant(extractExpiration(token).toInstant(), ZoneId.systemDefault());
+		LocalDateTime loc2 = LocalDateTime.ofInstant(extractIssuesAt(token).toInstant(), ZoneId.systemDefault());
+		
+		Duration dur = Duration.between(loc2, loc1);
+		return dur.toSeconds();
 	}
 
 

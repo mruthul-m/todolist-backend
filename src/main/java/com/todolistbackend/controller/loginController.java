@@ -16,8 +16,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.todolistbackend.customexceptions.JwtException;
 import com.todolistbackend.customexceptions.UserExistException;
 import com.todolistbackend.dto.ApiResponse;
+import com.todolistbackend.dto.JwtResponseDto;
 import com.todolistbackend.dto.UserLoginDto;
 import com.todolistbackend.dto.UserRequestDto;
 import com.todolistbackend.dto.UserResponseDto;
@@ -66,20 +68,26 @@ public class loginController {
 	
 	
 	@PostMapping("/auth")
-	public String userAuth(@Valid @RequestBody UserLoginDto authReq) throws UserPrincipalNotFoundException {
+	public ResponseEntity<ApiResponse<JwtResponseDto>> userAuth(@Valid @RequestBody UserLoginDto authReq) throws UserPrincipalNotFoundException, JwtException {
 		
 		Authentication authentication = 
 		authManager.authenticate(new UsernamePasswordAuthenticationToken(authReq.getName(), authReq.getPassword()));
 		
 		if (authentication.isAuthenticated()) {
+			
 			loginLogs.info("User authenticated");
 			String jwtToken = jwtService.generateToken(authReq.getName());
 			loginLogs.info("JWT Token: "+ jwtToken);
-			return jwtToken;
-		}else {
-			loginLogs.log(Level.SEVERE, "Username not found");
-			throw new UserPrincipalNotFoundException("User Not exists");
+			JwtResponseDto dto = new JwtResponseDto();
+			dto.setAccess_token(jwtToken);
+			dto.setExpires_in(jwtService.getExpiration(jwtToken));
+			ApiResponse<JwtResponseDto> res = new ApiResponse<JwtResponseDto>(true, "authentication success", dto);
+			return ResponseEntity.status(HttpStatus.OK).body(res);
 		}
+		
+		
+		loginLogs.log(Level.SEVERE, "Username not found");
+		throw new JwtException("authentication failed", new JwtResponseDto());
 		
 
 	}
