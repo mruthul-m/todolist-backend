@@ -2,10 +2,12 @@ package com.todolistbackend.controller;
 
 
 import java.nio.file.attribute.UserPrincipalNotFoundException;
+import java.time.Duration;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -26,7 +28,9 @@ import com.todolistbackend.dto.UserResponseDto;
 import com.todolistbackend.service.JwtService;
 import com.todolistbackend.service.LoginService;
 
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 
 @RestController
 public class loginController {
@@ -68,21 +72,32 @@ public class loginController {
 	
 	
 	@PostMapping("/auth")
-	public ResponseEntity<ApiResponse<JwtResponseDto>> userAuth(@Valid @RequestBody UserLoginDto authReq) throws UserPrincipalNotFoundException, JwtException {
+	public ResponseEntity<ApiResponse<JwtResponseDto>> userAuth(@Valid @RequestBody UserLoginDto authReq, HttpServletResponse response) throws UserPrincipalNotFoundException, JwtException {
 		
 		Authentication authentication = 
 		authManager.authenticate(new UsernamePasswordAuthenticationToken(authReq.getName(), authReq.getPassword()));
 		
 		if (authentication.isAuthenticated()) {
-			
+			long id = loginService.getUserId(authReq.getName());
 			loginLogs.info("User authenticated");
 			String jwtToken = jwtService.generateToken(authReq.getName());
 			loginLogs.info("JWT Token: "+ jwtToken);
 			JwtResponseDto dto = new JwtResponseDto();
 			dto.setAccess_token(jwtToken);
 			dto.setExpires_in(jwtService.getExpiration(jwtToken));
+			dto.setUser_id(id);
+			ResponseCookie jwtCookie = ResponseCookie.from("jwt_token", jwtToken)
+					.httpOnly(true)
+					.secure(false)
+					.sameSite("Lax")
+					.path("/")
+					.maxAge(Duration.ofMinutes(30))
+					.build();
+	
+			HttpHeaders headers = new HttpHeaders();
+			headers.add(HttpHeaders.SET_COOKIE, jwtCookie.toString());
 			ApiResponse<JwtResponseDto> res = new ApiResponse<JwtResponseDto>(true, "authentication success", dto);
-			return ResponseEntity.status(HttpStatus.OK).body(res);
+			return ResponseEntity.status(HttpStatus.OK).headers(headers).body(res);
 		}
 		
 		

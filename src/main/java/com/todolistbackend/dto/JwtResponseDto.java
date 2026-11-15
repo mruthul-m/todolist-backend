@@ -2,6 +2,7 @@ package com.todolistbackend.dto;
 
 public class JwtResponseDto {
 	
+	private long user_id;
 	private String access_token;
 	private final String token_type = "Bearer";
 	private long expires_in;
@@ -21,6 +22,12 @@ public class JwtResponseDto {
 	}
 	public void setExpires_in(long l) {
 		this.expires_in = l;
+	}
+	public long getUser_id() {
+		return user_id;
+	}
+	public void setUser_id(long user_id) {
+		this.user_id = user_id;
 	}
 	
 	

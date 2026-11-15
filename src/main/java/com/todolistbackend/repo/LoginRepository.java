@@ -18,5 +18,12 @@ public interface LoginRepository extends CrudRepository<User, Long> {
 			""")
 	Optional<UserLoginDto> findByName(@Param("username") String username);
 	
+	@Query("""
+			SELECT u.id
+			FROM User u
+			WHERE u.name = :username
+			""")
+	long findUserId(@Param("username") String username);
+	
 	boolean existsByName(String username);
 }

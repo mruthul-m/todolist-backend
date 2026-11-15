@@ -62,8 +62,10 @@ public class LoginService implements UserDetailsService {
 	public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
 		return 
 				(UserDetails) loginRepo.findByName(username).orElseThrow(() -> new UsernameNotFoundException("user not found"));
-
-
+	}
+	
+	public long getUserId(String username) {
+		return loginRepo.findUserId(username);
 	}
 
 }

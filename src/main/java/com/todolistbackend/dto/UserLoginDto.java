@@ -11,6 +11,7 @@ public class UserLoginDto implements UserDetails {
 
 	private String name;
 	private String password;
+	private long id;
 
 	public UserLoginDto() { 
 	}
@@ -18,6 +19,10 @@ public class UserLoginDto implements UserDetails {
 	public UserLoginDto(String name, String password) {
 		this.setName(name);
 		this.password = password;
+	}
+	
+	public UserLoginDto(long id) {
+		this.id = id;
 	}
 
 	
@@ -52,6 +57,14 @@ public class UserLoginDto implements UserDetails {
 
 	public void setName(String name) {
 		this.name = name;
+	}
+
+	public long getId() {
+		return id;
+	}
+
+	public void setId(long id) {
+		this.id = id;
 	}
 
 }
