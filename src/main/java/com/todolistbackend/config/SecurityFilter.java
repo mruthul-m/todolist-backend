@@ -25,6 +25,8 @@ import com.todolistbackend.filter.JwtAuthFilter;
 @EnableWebSecurity
 public class SecurityFilter {
 	
+	final String CLIENT = System.getenv("CLIENT_URI");
+	
 	final JwtAuthFilter jwtAuthFilter;
 	
 	public SecurityFilter(JwtAuthFilter jwtAuthFilter) {
@@ -65,7 +67,7 @@ public class SecurityFilter {
 	UrlBasedCorsConfigurationSource corsConfigurationSource() {
 		
 		CorsConfiguration configuration = new CorsConfiguration();
-		configuration.setAllowedOrigins(Arrays.asList("http://localhost:5173"));
+		configuration.setAllowedOrigins(Arrays.asList(CLIENT));
 		configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
 		configuration.setAllowedHeaders(Arrays.asList("Content-Type", "Authorization"));
 		configuration.setAllowCredentials(true);
