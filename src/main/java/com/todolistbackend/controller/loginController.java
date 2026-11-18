@@ -83,7 +83,6 @@ public class loginController {
 			String jwtToken = jwtService.generateToken(authReq.getName());
 			loginLogs.info("JWT Token: "+ jwtToken);
 			JwtResponseDto dto = new JwtResponseDto();
-			dto.setAccess_token(jwtToken);
 			dto.setExpires_in(jwtService.getExpiration(jwtToken));
 			dto.setUser_id(id);
 			ResponseCookie jwtCookie = ResponseCookie.from("jwt_token", jwtToken)

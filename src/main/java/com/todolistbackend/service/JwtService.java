@@ -9,7 +9,6 @@ import java.util.function.Function;
 
 import javax.crypto.SecretKey;
 
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import io.jsonwebtoken.Claims;
@@ -85,10 +84,7 @@ public class JwtService {
 		return extractExpiration(token).before(new Date());
 	}
 
-	public boolean validateToke(String username, UserDetails userDetails) {
-		return username.equals(userDetails.getUsername());
-		
-	}
+
 	
 	public long getExpiration(String token) {
 		
