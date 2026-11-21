@@ -3,6 +3,7 @@ package com.todolistbackend.controller;
 
 import java.nio.file.attribute.UserPrincipalNotFoundException;
 import java.time.Duration;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -105,5 +106,18 @@ public class loginController {
 		
 
 	}
+	
+	
+	@GetMapping("/auth/me")
+    public ResponseEntity<?> getCurrentUser(
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+            Map.of(
+                "username", authentication.getName(),
+                "authenticated", true
+            )
+        );
+    }
 	
 }
