@@ -3,6 +3,7 @@ package com.todolistbackend.controller;
 
 import java.nio.file.attribute.UserPrincipalNotFoundException;
 import java.time.Duration;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -83,7 +84,6 @@ public class loginController {
 			String jwtToken = jwtService.generateToken(authReq.getName());
 			loginLogs.info("JWT Token: "+ jwtToken);
 			JwtResponseDto dto = new JwtResponseDto();
-			dto.setAccess_token(jwtToken);
 			dto.setExpires_in(jwtService.getExpiration(jwtToken));
 			dto.setUser_id(id);
 			ResponseCookie jwtCookie = ResponseCookie.from("jwt_token", jwtToken)
@@ -106,5 +106,18 @@ public class loginController {
 		
 
 	}
+	
+	
+	@GetMapping("/auth/me")
+    public ResponseEntity<?> getCurrentUser(
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+            Map.of(
+                "username", authentication.getName(),
+                "authenticated", true
+            )
+        );
+    }
 	
 }
