@@ -41,11 +41,12 @@ public class SecurityFilter {
 				.csrf(cutomizer -> cutomizer.disable())
 				.headers(headers -> headers.frameOptions(frame -> frame.disable()))
 				.authorizeHttpRequests(
-						req -> req.requestMatchers("/h2-console/**", "/auth", "/createUser").permitAll().anyRequest().authenticated())
-				.httpBasic(Customizer.withDefaults()) // enables postman like application basic authentication
-//				.formLogin(Customizer.withDefaults()) // enables forms in the web page
+						req -> req.requestMatchers("/h2-console/**", "/auth/**", "/createUser").permitAll().anyRequest().authenticated())
+				.httpBasic(Customizer.withDefaults()) 
+				.formLogin(cutomizer -> cutomizer.disable())
 				 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+				
 				.build();
 
 	}
@@ -75,4 +76,7 @@ public class SecurityFilter {
 		source.registerCorsConfiguration("/**", configuration);
 		return source;
 	}
+	
+	
+	   
 }
