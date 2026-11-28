@@ -78,7 +78,6 @@ public class UserController {
 
 		logger.warning("attempt failed: deleteList");
 		return ResponseEntity.badRequest().body("List does not exists.");
-
 	}
 		
 	@DeleteMapping("/deleteAllList")
