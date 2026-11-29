@@ -120,6 +120,19 @@ public class loginController {
         );
     }
 	
-	
+	@PostMapping("/auth/logout")
+	public ResponseEntity<Void> logout() {
+		
+		ResponseCookie jwtCookie = ResponseCookie.from("jwt_token", "")
+				.httpOnly(true)
+				.secure(false)
+				.sameSite("Lax")
+				.path("/")
+				.maxAge(Duration.ZERO)
+				.build();
+		HttpHeaders headers = new HttpHeaders();
+		headers.add(HttpHeaders.SET_COOKIE, jwtCookie.toString());
+		return ResponseEntity.status(HttpStatus.OK).headers(headers).build();
+	}
 	
 }
