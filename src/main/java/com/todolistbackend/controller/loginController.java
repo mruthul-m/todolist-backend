@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -19,33 +20,37 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.todolistbackend.Model.RefreshToken;
 import com.todolistbackend.customexceptions.JwtException;
 import com.todolistbackend.customexceptions.UserExistException;
 import com.todolistbackend.dto.ApiResponse;
 import com.todolistbackend.dto.JwtResponseDto;
+import com.todolistbackend.dto.RefreshTokenResponseDto;
 import com.todolistbackend.dto.UserLoginDto;
 import com.todolistbackend.dto.UserRequestDto;
 import com.todolistbackend.dto.UserResponseDto;
 import com.todolistbackend.service.JwtService;
 import com.todolistbackend.service.LoginService;
+import com.todolistbackend.service.RefreshTokenService;
 
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpHeaders;
 
 @RestController
 public class loginController {
 	
 	static final Logger loginLogs = Logger.getLogger("LOGIN");
 	
-	final LoginService loginService;
-	final JwtService jwtService;
-	final AuthenticationManager authManager;
+	private final LoginService loginService;
+	private final JwtService jwtService;
+	private final AuthenticationManager authManager;
+	private final RefreshTokenService refreshTokenService;
 	
-	public loginController(LoginService loginService, JwtService jwtService, AuthenticationManager authManager) {
+	public loginController(LoginService loginService, JwtService jwtService, AuthenticationManager authManager, RefreshTokenService refreshTservice) {
 		this.loginService = loginService;
 		this.jwtService = jwtService;
 		this.authManager = authManager;
+		this.refreshTokenService = refreshTservice;
 	}
 	
 
@@ -79,21 +84,20 @@ public class loginController {
 		authManager.authenticate(new UsernamePasswordAuthenticationToken(authReq.getName(), authReq.getPassword()));
 		
 		if (authentication.isAuthenticated()) {
+			
 			long id = loginService.getUserId(authReq.getName());
 			loginLogs.info("User authenticated");
+			
 			String jwtToken = jwtService.generateToken(authReq.getName());
 			loginLogs.info("JWT Token: "+ jwtToken);
+			
+			RefreshToken refreshToken = refreshTokenService.createRefreshToken(id); 
+			
 			JwtResponseDto dto = new JwtResponseDto();
-			dto.setExpires_in(jwtService.getExpiration(jwtToken));
+			dto.setExpires_in(18000L); // hard coded for now but will deal it later
 			dto.setUser_id(id);
-			ResponseCookie jwtCookie = ResponseCookie.from("jwt_token", jwtToken)
-					.httpOnly(true)
-					.secure(false)
-					.sameSite("Lax")
-					.path("/")
-					.maxAge(Duration.ofMinutes(30))
-					.build();
-	
+			dto.setRefreshToken(refreshToken.getToken());
+			ResponseCookie jwtCookie = setCookie("jwt_token", jwtToken, Duration.ofMinutes(30));	
 			HttpHeaders headers = new HttpHeaders();
 			headers.add(HttpHeaders.SET_COOKIE, jwtCookie.toString());
 			ApiResponse<JwtResponseDto> res = new ApiResponse<JwtResponseDto>(true, "authentication success", dto);
@@ -121,18 +125,42 @@ public class loginController {
     }
 	
 	@PostMapping("/auth/logout")
-	public ResponseEntity<Void> logout() {
-		
-		ResponseCookie jwtCookie = ResponseCookie.from("jwt_token", "")
+	public ResponseEntity<Void> logout(@RequestBody Map<String, String> payload) {		
+		if (payload.containsKey("refreshToken")) {
+			refreshTokenService.deleteToken(refreshTokenService.isTokenPresent(payload.get("refreshToken")).get());
+		}
+		ResponseCookie jwtCookie = setCookie("jwt_token", null, Duration.ZERO);
+		HttpHeaders headers = new HttpHeaders();
+		headers.add(HttpHeaders.SET_COOKIE, jwtCookie.toString());
+		return ResponseEntity.status(HttpStatus.OK).headers(headers).build();
+	}
+	
+	private ResponseCookie setCookie(String key, String value, Duration maxAge) {
+		return ResponseCookie.from(key, value)
 				.httpOnly(true)
 				.secure(false)
 				.sameSite("Lax")
 				.path("/")
-				.maxAge(Duration.ZERO)
+				.maxAge(maxAge)
 				.build();
-		HttpHeaders headers = new HttpHeaders();
-		headers.add(HttpHeaders.SET_COOKIE, jwtCookie.toString());
-		return ResponseEntity.status(HttpStatus.OK).headers(headers).build();
+	}
+	
+	@PostMapping("/auth/refresh")
+	public ResponseEntity<RefreshTokenResponseDto> refreshToken(@RequestBody Map<String, String> payload){
+		
+			return refreshTokenService.isTokenPresent(payload.get("refreshToken")).map(
+					token -> {
+						if (refreshTokenService.isTokenExpired(token)) {
+							refreshTokenService.deleteToken(token);
+							return ResponseEntity.badRequest().body(new RefreshTokenResponseDto(false, "Refresh token expired. Please login again"));
+						}else {
+							String jwtToken = jwtService.generateToken(token.getUser().getName());
+							ResponseCookie jwtCookie = setCookie("jwt_token", jwtToken, Duration.ofMinutes(30));	
+							HttpHeaders headers = new HttpHeaders();
+							headers.add(HttpHeaders.SET_COOKIE, jwtCookie.toString());
+							return ResponseEntity.status(HttpStatus.OK).headers(headers).body(new RefreshTokenResponseDto(true, "new jwt assigned"));
+						}
+					}).orElse(ResponseEntity.badRequest().body(new RefreshTokenResponseDto(false, "Invalid refresh token.")));
 	}
 	
 }
